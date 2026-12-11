@@ -27,6 +27,7 @@ export function TimerDisplayPage() {
   const [panel, setPanel] = useState(false)
   const [inverted, setInverted] = useState(false)
   const [notePreview, setNotePreview] = useState<{ title: string; note: string | null } | null>(null)
+  const [fullscreen, setFullscreen] = useState(false)
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const [projection, setProjection] = useState<TimerProjection | null>(null)
   const [now, setNow] = useState(() => new Date())
@@ -100,6 +101,20 @@ export function TimerDisplayPage() {
     const id = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(id)
   }, [])
+
+  useEffect(() => {
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen()
+      return
+    }
+    void document.documentElement.requestFullscreen?.()
+  }
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -394,7 +409,12 @@ export function TimerDisplayPage() {
       {notePreview && (
         <NotePreview title={notePreview.title} note={notePreview.note} onClose={() => setNotePreview(null)} />
       )}
-      <button className="absolute top-4 right-4 text-sm text-[var(--color-text-secondary)]" onClick={(e) => { e.stopPropagation(); setPanel((v) => !v) }}>Settings</button>
+      <div className="absolute top-4 right-4 flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+        {fullscreen && (
+          <button type="button" className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm" onClick={toggleFullscreen}>Exit</button>
+        )}
+        <button type="button" className="text-sm text-[var(--color-text-secondary)]" onClick={() => setPanel((v) => !v)}>Settings</button>
+      </div>
       {panel && (
         <div className="absolute top-14 right-4 bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] p-4 rounded w-80 text-left space-y-3 shadow-[var(--shadow-md)]" onClick={(e) => e.stopPropagation()}>
           <label className="block text-sm">Appearance
@@ -417,7 +437,7 @@ export function TimerDisplayPage() {
             <button className="underline" onClick={flash}>Test flash</button>
           </div>
           <label className="flex justify-between text-sm">Keep screen on <input type="checkbox" checked={prefs.wake} onChange={(e) => updatePrefs({ ...prefs, wake: e.target.checked })} /></label>
-          <button className="underline text-sm" onClick={() => document.documentElement.requestFullscreen?.()}>Fullscreen</button>
+          <button type="button" className="underline text-sm" onClick={toggleFullscreen}>{fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</button>
         </div>
       )}
     </div>
