@@ -81,6 +81,7 @@ async function publishOnce(): Promise<boolean> {
   const displays: unknown[] = []
   for (const row of listed.displays || []) {
     if (!row.confirmedAt) continue
+    if (row.projectionMac === mac && Number(row.sequence) > 0) continue
     const key = selectPublisherKey(record.devices, row.publicKey, row.id)
     if (!key) continue
     const ciphertext = await encryptForDisplay(key, plaintext)

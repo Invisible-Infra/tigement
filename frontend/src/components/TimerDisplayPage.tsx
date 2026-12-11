@@ -192,8 +192,8 @@ export function TimerDisplayPage() {
     setClockChecked(corrected.checked)
     setSkew(corrected.skewMinutes)
     setPollOk(true)
-    setScheduleCurrent(body.scheduleCurrent === true)
     if (body.status === 'pending') {
+      setScheduleCurrent(false)
       const publisher = String(body.publisherPublicKey || '')
       const displayKey = String(body.displayPublicKey || '')
       if (publisher && displayKey) setCheck(await checkCode(displayKey, publisher))
@@ -203,12 +203,18 @@ export function TimerDisplayPage() {
       return
     }
     if (!body.encryptedSnapshot || !body.signature) {
+      setScheduleCurrent(body.scheduleCurrent === true)
       setPhase('timer')
       return
     }
     const sequence = Number(body.sequence || 0)
-    if (sequence <= sequenceRef.current) {
-      setUntrusted(true)
+    if (sequence < sequenceRef.current) {
+      setPhase('timer')
+      return
+    }
+    setScheduleCurrent(body.scheduleCurrent === true)
+    if (sequence === sequenceRef.current) {
+      setUntrusted(false)
       setPhase('timer')
       return
     }
