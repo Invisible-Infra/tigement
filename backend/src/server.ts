@@ -26,6 +26,8 @@ import migrationRoutes from './routes/migration';
 import tokensRoutes from './routes/tokens';
 import sharesRoutes from './routes/shares';
 import apiRoutes from './routes/api';
+import timerDisplaysRoutes from './routes/timerDisplays';
+import timerDisplayDeviceRoutes from './routes/timerDisplayDevice';
 import docsRoutes from './routes/docs';
 import { runMigrations } from './db/migrate';
 import { initPaymentSettings } from './db/initPaymentSettings';
@@ -128,6 +130,8 @@ app.use('/api/payment', paymentRoutes);
 app.use('/api/tokens', tokensRoutes);
 app.use('/api/shares', sharesRoutes);
 app.use('/api/v1', apiRoutes);
+app.use('/api/timer-displays', timerDisplaysRoutes);
+app.use('/api/timer-display', timerDisplayDeviceRoutes);
 // iCal routes re-enabled as opt-in for premium users with E2EE warnings
 app.use('/api/ical', icalRoutes);
 // CalDAV routes remain disabled

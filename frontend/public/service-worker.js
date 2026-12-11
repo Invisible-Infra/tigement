@@ -1,5 +1,5 @@
 // Service Worker for Tigement PWA
-const CACHE_NAME = 'tigement-v6'
+const CACHE_NAME = 'tigement-v7'
 const urlsToCache = [
   '/',
   '/index.html',
@@ -45,12 +45,13 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.endsWith('.html') ||
     url.pathname === '/' ||
-    url.pathname === '/index.html'
+    url.pathname === '/index.html' ||
+    url.pathname === '/timer-display'
   ) {
     event.respondWith(
       (async () => {
         if (!navigator.onLine) {
-          const cached = await caches.match(event.request)
+          const cached = await caches.match(event.request) || await caches.match('/index.html') || await caches.match('/')
           if (cached) {
             console.log('SW: Serving cached HTML (offline)')
             return cached
@@ -67,7 +68,7 @@ self.addEventListener('fetch', (event) => {
           return response
         } catch (error) {
           console.error('SW: Network fetch failed for HTML:', error)
-          const cached = await caches.match(event.request)
+          const cached = await caches.match(event.request) || await caches.match('/index.html') || await caches.match('/')
           if (cached) return cached
           return new Response('Offline and no cached version', {
             status: 503,

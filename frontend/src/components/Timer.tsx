@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { flashFavicon } from '../utils/faviconNotification'
+import { findCurrentTask, findNextTask } from '../utils/timerSchedule'
 
 interface Task {
   id: string
@@ -149,93 +150,8 @@ export function Timer({ onClose, tables, position = { x: window.innerWidth - 350
     }
   }, [])
 
-  const addMinutes = (time: string, minutes: number): Date => {
-    const [h, m] = time.split(':').map(Number)
-    const date = new Date()
-    date.setHours(h, m, 0, 0)
-    date.setMinutes(date.getMinutes() + minutes)
-    return date
-  }
-
-  const findCurrentTask = () => {
-    const now = currentTime
-    const todayDate = now.toISOString().split('T')[0]
-
-    // Look through all day tables
-    for (const table of tables) {
-      if (table.type !== 'day' || !table.startTime) continue
-      
-      // Check if this table is for today (or has today's date)
-      const isToday = !table.date || table.date === todayDate
-
-      if (isToday && table.tasks.length > 0) {
-        let currentTaskTime = table.startTime
-        
-        for (const task of table.tasks) {
-          const taskStart = new Date()
-          const [startH, startM] = currentTaskTime.split(':').map(Number)
-          taskStart.setHours(startH, startM, 0, 0)
-          
-          const taskEnd = addMinutes(currentTaskTime, task.duration)
-          
-          // Check if current time is within this task's time range
-          if (now >= taskStart && now < taskEnd) {
-            const remainingMs = taskEnd.getTime() - now.getTime()
-            const remainingSeconds = remainingMs / 1000
-            
-            return {
-              task,
-              table,
-              remainingSeconds,
-              taskStart,
-              taskEnd
-            }
-          }
-          
-          // Move to next task's start time
-          currentTaskTime = `${taskEnd.getHours().toString().padStart(2, '0')}:${taskEnd.getMinutes().toString().padStart(2, '0')}`
-        }
-      }
-    }
-    
-    return null
-  }
-
-  const findNextTask = () => {
-    const now = currentTime
-    const todayDate = now.toISOString().split('T')[0]
-    
-    const dayTables = tables.filter(t => t.type === 'day')
-    
-    for (const table of dayTables) {
-      if (!table.startTime) continue
-      const isToday = !table.date || table.date === todayDate
-      if (!isToday) continue
-      
-      let accumulatedMinutes = 0
-      
-      for (const task of table.tasks) {
-        const taskStart = addMinutes(table.startTime, accumulatedMinutes)
-        const taskEnd = addMinutes(table.startTime, accumulatedMinutes + task.duration)
-        
-        if (taskStart > now) {
-          return {
-            task,
-            table,
-            taskStart,
-            taskEnd
-          }
-        }
-        
-        accumulatedMinutes += task.duration
-      }
-    }
-    
-    return null
-  }
-
-  const currentTaskInfo = findCurrentTask()
-  const nextTaskInfo = findNextTask()
+  const currentTaskInfo = findCurrentTask(tables, currentTime)
+  const nextTaskInfo = findNextTask(tables, currentTime)
 
   // Play notification sound when task ends
   useEffect(() => {

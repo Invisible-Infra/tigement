@@ -4,6 +4,11 @@
 
 const API_BASE = '/api'
 
+let projectionMacProvider: (() => Promise<string | undefined>) | null = null
+export function setProjectionMacProvider(fn: () => Promise<string | undefined>) {
+  projectionMacProvider = fn
+}
+
 /** Network/timeout error - caught by isNetworkError() for offline fallback */
 export class NetworkError extends Error {
   constructor(message: string = 'Failed to fetch') {
@@ -263,14 +268,65 @@ class ApiClient {
   }
 
   async saveWorkspace(encryptedData: string, version: number, clientId?: string): Promise<{ success: boolean; version: number }> {
+    let timerProjectionMac: string | undefined
+    try {
+      timerProjectionMac = await projectionMacProvider?.()
+    } catch {
+      timerProjectionMac = undefined
+    }
     return this.request('/workspace', {
       method: 'POST',
-      body: JSON.stringify({ encryptedData, version, clientId }),
+      body: JSON.stringify({
+        encryptedData,
+        version,
+        clientId,
+        ...(timerProjectionMac ? { timerProjectionMac } : {}),
+      }),
     })
   }
 
   async getWorkspaceVersion(): Promise<{ version: number; updatedAt: string | null }> {
     return this.request('/workspace/version')
+  }
+
+  async listTimerDisplays(): Promise<any> {
+    return this.request('/timer-displays')
+  }
+
+  async createTimerDisplay(name: string, pairingTokenHash: string): Promise<any> {
+    return this.request('/timer-displays', { method: 'POST', body: JSON.stringify({ name, pairingTokenHash }) })
+  }
+
+  async claimTimerDisplay(code: string, name?: string): Promise<any> {
+    return this.request('/timer-displays/claim', { method: 'POST', body: JSON.stringify({ code, name }) })
+  }
+
+  async putTimerApprovals(body: { encryptedData: string; expectedCiphertextHash: string | null; publisherPublicKey: string }): Promise<any> {
+    return this.request('/timer-displays/approvals', { method: 'PUT', body: JSON.stringify(body) })
+  }
+
+  async confirmTimerDisplay(id: number, name?: string): Promise<any> {
+    return this.request(`/timer-displays/${id}/confirm`, { method: 'POST', body: JSON.stringify({ name }) })
+  }
+
+  async renameTimerDisplay(id: number, name: string): Promise<any> {
+    return this.request(`/timer-displays/${id}/name`, { method: 'POST', body: JSON.stringify({ name }) })
+  }
+
+  async rejectTimerDisplay(id: number): Promise<any> {
+    return this.request(`/timer-displays/${id}/reject`, { method: 'POST' })
+  }
+
+  async revokeTimerDisplay(id: number): Promise<any> {
+    return this.request(`/timer-displays/${id}`, { method: 'DELETE' })
+  }
+
+  async putTimerSnapshots(displays: unknown[]): Promise<any> {
+    return this.request('/timer-displays/snapshots', { method: 'PUT', body: JSON.stringify({ displays }) })
+  }
+
+  async attestTimerProjection(workspaceVersion: number, projectionMac: string): Promise<any> {
+    return this.request('/timer-displays/attest', { method: 'POST', body: JSON.stringify({ workspaceVersion, projectionMac }) })
   }
 
   // Migration endpoints

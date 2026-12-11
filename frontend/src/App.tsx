@@ -18,6 +18,8 @@ import { readKeyFromProvider } from './utils/providerKeyStorage'
 import { AdminPanel } from './components/admin/AdminPanel'
 import { PremiumPage } from './components/premium/PremiumPage'
 import { ProfileMenu } from './components/ProfileMenu'
+import { TimerDisplayPage } from './components/TimerDisplayPage'
+import { startTimerDisplayMaintenance } from './utils/timerDisplayPublisher'
 import { AdminAnnouncement } from './components/AdminAnnouncement'
 import { OfflineBanner } from './components/OfflineBanner'
 import { WelcomeModal, TutorialWorkspace } from './components/onboarding'
@@ -370,6 +372,14 @@ function AppContent() {
       console.error('❌ Error details:', error)
       alert(`Migration failed: ${error instanceof Error ? error.message : 'Unknown error'}. Check console for details.`)
     }
+  }
+
+  useEffect(() => {
+    if (isPremium) startTimerDisplayMaintenance()
+  }, [isPremium])
+
+  if (window.location.pathname === '/timer-display') {
+    return <TimerDisplayPage />
   }
 
   return (

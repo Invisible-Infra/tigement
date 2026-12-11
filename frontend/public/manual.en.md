@@ -20,6 +20,7 @@ Welcome to Tigement – a time and task management workspace. This manual walks 
 - [Payments & Premium](#payments)
 - [Table Sharing](#table-sharing)
 - [iCal Subscription](#ical)
+- [Timer Display](#timer-display)
 - [OAuth & Sign-In](#oauth)
 - [Forgot Password](#forgot-password)
 - [Archiving Tables](#archiving)
@@ -155,6 +156,15 @@ Tip: If you need a hard start for the first task, set the table start time. Ever
 - Live calendar feed URL for Google Calendar, Apple Calendar, Outlook.
 - Profile → Apps & calendar → enable iCal subscription. Use **Subscribe in one click**: Add to Google Calendar, Subscribe (Apple / Outlook desktop), or Add to Outlook (web). You can also copy the subscription URL to paste into any calendar app.
 - Privacy: data stored unencrypted on server for the feed. Opt-in only.
+
+<a id="timer-display"></a>
+## Timer Display (Premium)
+- Open `/timer-display` on the other device. It shows an 8-character code. Profile shows that address. Enter the code there, or show a QR code instead. The QR link is single-use. Copying it keeps the secret in clipboard history until the link is used or expires. Each connected display keeps the name you chose, and you can rename it in the list.
+- Both screens show a check code. Confirm only when the codes match. You can pair up to 10 displays and revoke each one.
+- Tap a task title to open its note. The note is shown as formatted markdown. The display has its own sound, volume, light or dark appearance, and a flash that inverts the screen three times when a task ends. Settings also choose how many following tasks to show, with their start times. The default is 2. If the browser is blocking sound, the display says so and a tap enables it. Turning sound off hides that message.
+- "Can't reach Tigement" means the display is offline. "Connected. The latest schedule has not been published yet." means the link works and a signed-in device or the planner has not published the current schedule.
+- If no publisher is online for two days, the display says the schedule window ended, including for tables without a date. It resumes when a signed-in device or the planner is online.
+- Revoking a display stops new schedules. A display that is already offline keeps the last schedule it downloaded until it connects again. Revocation cannot erase what is already on that device.
 
 <a id="oauth"></a>
 ## OAuth & Sign-In

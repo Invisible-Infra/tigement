@@ -20,6 +20,7 @@ Vítejte v Tigementu – pracovním prostoru pro plánování času a úkolů. T
 - [Platby & Premium](#platby)
 - [Sdílení tabulek](#sdileni)
 - [iCal odběr](#ical)
+- [Časovač na displeji](#timer-display)
 - [OAuth & přihlášení](#oauth)
 - [Zapomenuté heslo](#zapomenute-heslo)
 - [Archivace tabulek](#archivace)
@@ -155,6 +156,15 @@ Tip: Potřebujete pevný začátek? Nastavte čas začátku tabulky; ostatní se
 - URL živého kalendářového kanálu pro Google Calendar, Apple Calendar, Outlook.
 - Profil → Aplikace & kalendář → povolit iCal odběr. Použijte **Odběr na jedno kliknutí**: Přidat do Google Calendar, Odběr (Apple / Outlook desktop) nebo Přidat do Outlook (web). URL lze také zkopírovat a vložit do libovolné kalendářové aplikace.
 - Soukromí: data se ukládají na serveru nešifrovaná kvůli kanálu. Pouze po volbě.
+
+<a id="timer-display"></a>
+## Časovač na displeji (Premium)
+- Na druhém zařízení otevřete `/timer-display`. Zobrazí se osmimístný kód. Profil ukáže adresu, kterou na displeji otevřete. Kód tam zadejte, nebo místo toho ukažte QR kód. Odkaz v QR je na jedno použití. Kopírování nechá tajemství v historii schránky, dokud se odkaz nepoužije nebo nevyprší. U každého připojeného displeje zůstane jméno, které jste zadali, a v seznamu ho můžete přejmenovat.
+- Na obou obrazovkách je ověřovací kód. Potvrďte jen když se shodují. Můžete spárovat až 10 displejů a každý odvolat.
+- Klepnutí na název úkolu otevře jeho poznámku jako formátovaný markdown. Displej má vlastní zvuk, hlasitost, světlý nebo tmavý vzhled a záblesk, který při konci úkolu třikrát převrátí barvy. V nastavení je i počet následujících úkolů s časy. Výchozí jsou 2. Když prohlížeč zvuk blokuje, displej to řekne a klepnutí ho zapne. Vypnutý zvuk tu hlášku skryje.
+- „Can't reach Tigement“ znamená, že displej je offline. „Connected. The latest schedule has not been published yet.“ znamená, že spojení funguje a přihlášené zařízení nebo planner ještě nepublikoval aktuální rozvrh.
+- Když dva dny není žádný publisher online, displej oznámí konec okna rozvrhu, včetně tabulek bez data. Pokračuje, až je online přihlášené zařízení nebo planner.
+- Odvolání zastaví nové rozvrhy. Displej, který je zrovna offline, ukazuje poslední stažený rozvrh, dokud se znovu nepřipojí. Odvolání nesmaže data, která už na zařízení jsou.
 
 <a id="oauth"></a>
 ## OAuth & přihlášení

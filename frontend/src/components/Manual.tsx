@@ -8,7 +8,7 @@ import './Notebook.css'
 type ManualLang = 'en' | 'cs'
 
 const DEFAULT_REPO = import.meta.env.VITE_MANUAL_REPO || 'sodomak/tigement'
-const DEFAULT_BRANCH = import.meta.env.VITE_MANUAL_BRANCH || 'recode-cleanup'
+const DEFAULT_BRANCH = import.meta.env.VITE_MANUAL_BRANCH || 'beta'
 
 function getRawUrl(lang: ManualLang): string {
   return `https://raw.githubusercontent.com/${DEFAULT_REPO}/${DEFAULT_BRANCH}/docs/manual.${lang}.md`

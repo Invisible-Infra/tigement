@@ -465,6 +465,19 @@ class SyncManager {
     console.log(`⏱️ Sync scheduled in ${this.DEBOUNCE_DELAY}ms`)
   }
 
+  /** Timer-projection edits sync sooner so a display can update within about five seconds of the change. */
+  markTimerProjectionModified() {
+    this.localModified = true
+    if (!this.syncInterval) return
+    if (this.debounceTimer) clearTimeout(this.debounceTimer)
+    this.debounceTimer = setTimeout(() => {
+      this.sync().catch(err => {
+        console.error('❌ Timer projection sync failed:', err)
+        this.config.onSyncError?.(err)
+      })
+    }, 1000)
+  }
+
   /**
    * Update and persist local version
    */
@@ -1091,6 +1104,9 @@ class SyncManager {
       }
       throw error
     } finally {
+      if (syncSucceeded) {
+        import('./timerDisplayPublisher').then((mod) => mod.publishTimerSnapshots()).catch(() => {})
+      }
       if (!isRetrying) {
         this.isSyncing = false
       }

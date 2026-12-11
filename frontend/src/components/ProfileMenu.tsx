@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { TimerDisplaySettings } from './TimerDisplaySettings'
 import { useAuth } from '../contexts/AuthContext'
 import { api } from '../utils/api'
 import { encryptionKeyManager } from '../utils/encryptionKey'
@@ -959,6 +960,10 @@ export function ProfileMenu({ onClose, showDecryptionWarning }: ProfileMenuProps
                   </p>
                 </div>
               </div>
+            )}
+
+            {user?.plan === 'premium' && user?.subscription_status === 'active' && (
+              <TimerDisplaySettings />
             )}
 
             {/* iCal Export (Premium Only) */}

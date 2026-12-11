@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { query } from '../db';
+import { query, withTransaction } from '../db';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { requireScopes } from '../middleware/scopes';
 import { rateLimitApiToken } from '../middleware/rateLimit';
+import { applyWorkspaceTimerMac, HttpError } from '../services/timerDisplayAccess';
 
 const router = Router();
 
@@ -47,49 +48,54 @@ router.get('/workspace', authMiddleware, rateLimitApiToken('read'), requireScope
 const saveWorkspaceSchema = z.object({
   encryptedData: z.string().min(100),
   version: z.number().int().positive(),
+  timerProjectionMac: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
 
 router.post('/workspace', authMiddleware, rateLimitApiToken('write'), requireScopes('workspace:write'), async (req: AuthRequest, res) => {
   try {
-    const { encryptedData, version } = saveWorkspaceSchema.parse(req.body);
-    
-    const existing = await query(
-      'SELECT version FROM workspaces WHERE user_id = $1',
-      [req.user!.id]
-    );
-    
-    if (existing.rows.length > 0) {
-      const currentVersion = existing.rows[0].version;
-      if (version <= currentVersion) {
-        return res.status(409).json({ 
-          error: 'Version conflict',
-          currentVersion,
-          message: 'Your local data is outdated. Please sync first.',
-        });
-      }
-      
-      const updateResult = await query(
-        'UPDATE workspaces SET encrypted_data = $1, version = $2, updated_at = NOW() WHERE user_id = $3 AND version = $4',
-        [encryptedData, version, req.user!.id, currentVersion]
+    const { encryptedData, version, timerProjectionMac } = saveWorkspaceSchema.parse(req.body);
+
+    await withTransaction(async (client) => {
+      const existing = await client.query(
+        'SELECT version FROM workspaces WHERE user_id = $1',
+        [req.user!.id]
       );
-      if (updateResult.rowCount === 0) {
-        return res.status(409).json({ 
-          error: 'Version conflict',
-          currentVersion,
-          message: 'Your local data is outdated. Please sync first.',
-        });
+      if (existing.rows.length > 0) {
+        const currentVersion = existing.rows[0].version;
+        if (version <= currentVersion) {
+          throw new HttpError(409, 'Version conflict', {
+            error: 'Version conflict',
+            currentVersion,
+            message: 'Your local data is outdated. Please sync first.',
+          });
+        }
+        const updateResult = await client.query(
+          'UPDATE workspaces SET encrypted_data = $1, version = $2, updated_at = NOW() WHERE user_id = $3 AND version = $4',
+          [encryptedData, version, req.user!.id, currentVersion]
+        );
+        if (updateResult.rowCount === 0) {
+          throw new HttpError(409, 'Version conflict', {
+            error: 'Version conflict',
+            currentVersion,
+            message: 'Your local data is outdated. Please sync first.',
+          });
+        }
+      } else {
+        await client.query(
+          'INSERT INTO workspaces (user_id, encrypted_data, version) VALUES ($1, $2, $3)',
+          [req.user!.id, encryptedData, version]
+        );
       }
-    } else {
-      await query(
-        'INSERT INTO workspaces (user_id, encrypted_data, version) VALUES ($1, $2, $3)',
-        [req.user!.id, encryptedData, version]
-      );
-    }
+      await applyWorkspaceTimerMac(client, req.user!.id, version, timerProjectionMac);
+    });
     
     res.json({ success: true, version });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Invalid input', details: error.errors });
+    }
+    if (error instanceof HttpError) {
+      return res.status(error.status).json(error.body);
     }
     console.error('Save workspace error:', error);
     res.status(500).json({ error: 'Internal server error' });

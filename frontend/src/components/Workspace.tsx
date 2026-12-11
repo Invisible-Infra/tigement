@@ -25,6 +25,7 @@ import { evaluateRules } from '../utils/conditionalDefaultTasks'
 import { normalizeDate, formatDateWithWeekday, formatDateWithSettings, isLegacyDayTitle } from '../utils/dateFormat'
 import { useAuth } from '../contexts/AuthContext'
 import { syncManager } from '../utils/syncManager'
+import { buildProjection } from '../utils/timerDisplayProtocol'
 import { syncSharedTablesForOwner, pushOwnerTableToShare, fetchOwnedShareUpdate, fetchOwnedSharePushes } from '../utils/sharedTablesSync'
 import { pushSharedTableToShare } from '../utils/sharedTableRecipientSync'
 import { fetchSharedTableUpdate, fetchShareVersion, lastPullErrorRef } from '../utils/sharedTableRecipientPull'
@@ -394,6 +395,7 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
   const lastShareEditAt = useRef<Record<number, number>>({})
   const hasLoadedTables = useRef(false)
   const prevTablesHash = useRef<string>('')
+  const prevProjectionKey = useRef<string>('')
   const spacesUpdateFromSettingsRef = useRef(false)
   const icalEnabledCache = useRef<boolean | null>(null) // null = unknown, true = enabled, false = disabled
   const lastIcalSyncTime = useRef<number>(0) // Timestamp of last sync to prevent concurrent syncs
@@ -1714,7 +1716,13 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
       const currentHash = JSON.stringify(tables)
       if (currentHash !== prevTablesHash.current) {
         prevTablesHash.current = currentHash
-        syncManager.markLocalModified()
+        const projectionKey = JSON.stringify(buildProjection(tables, new Date(), 'UTC', loadNotebooks()?.tasks).days)
+        if (projectionKey !== prevProjectionKey.current) {
+          prevProjectionKey.current = projectionKey
+          syncManager.markTimerProjectionModified()
+        } else {
+          syncManager.markLocalModified()
+        }
       } else {
         console.log('⏭️ Tables unchanged, skipping sync scheduling')
       }
