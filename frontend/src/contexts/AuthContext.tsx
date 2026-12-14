@@ -108,6 +108,7 @@ function applyPremiumCleanup() {
     // UI/layout state
     'tigement_pinned_items',
     'tigement_sound_notifications_enabled',
+    'tigement_visual_notifications_enabled',
     'tigement_timer_position',
     'tigement_ai_chat_position',
     'tigement_current_page_index',

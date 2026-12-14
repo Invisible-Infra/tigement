@@ -24,12 +24,14 @@ interface TimerProps {
   tables: Table[]
   position?: { x: number; y: number }
   onPositionChange?: (pos: { x: number; y: number }) => void
+  soundEnabled: boolean
+  visualEnabled: boolean
+  onSoundEnabledChange: (enabled: boolean) => void
+  onVisualEnabledChange: (enabled: boolean) => void
 }
 
-export function Timer({ onClose, tables, position = { x: window.innerWidth - 350, y: Math.max(20, window.innerHeight - 420) }, onPositionChange }: TimerProps) {
+export function Timer({ onClose, tables, position = { x: window.innerWidth - 350, y: Math.max(20, window.innerHeight - 420) }, onPositionChange, soundEnabled, visualEnabled, onSoundEnabledChange, onVisualEnabledChange }: TimerProps) {
   const [currentTime, setCurrentTime] = useState(new Date())
-  const [soundEnabled, setSoundEnabled] = useState(true)
-  const [visualEnabled, setVisualEnabled] = useState(true)
   const [lastNotifiedTask, setLastNotifiedTask] = useState<string | null>(null)
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -332,7 +334,7 @@ export function Timer({ onClose, tables, position = { x: window.innerWidth - 350
             <input
               type="checkbox"
               checked={soundEnabled}
-              onChange={(e) => setSoundEnabled(e.target.checked)}
+              onChange={(e) => onSoundEnabledChange(e.target.checked)}
               className="w-4 h-4 text-[#4fc3f7] rounded focus:ring-2 focus:ring-[#4fc3f7]"
             />
             <span className="text-sm text-gray-700">🔔 Sound notification</span>
@@ -344,7 +346,7 @@ export function Timer({ onClose, tables, position = { x: window.innerWidth - 350
             <input
               type="checkbox"
               checked={visualEnabled}
-              onChange={(e) => setVisualEnabled(e.target.checked)}
+              onChange={(e) => onVisualEnabledChange(e.target.checked)}
               className="w-4 h-4 text-[#4fc3f7] rounded focus:ring-2 focus:ring-[#4fc3f7]"
             />
             <span className="text-sm text-gray-700">👁️ Visual notification</span>

@@ -380,8 +380,20 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null)
   const [lastNotifiedTaskId, setLastNotifiedTaskId] = useState<string | null>(null)
   const [soundNotificationsEnabled, setSoundNotificationsEnabled] = useState(() => {
-    const saved = localStorage.getItem(getStorageKey('tigement_sound_notifications_enabled'))
-    return saved !== null ? JSON.parse(saved) : true // Default: enabled
+    try {
+      const saved = localStorage.getItem(getStorageKey('tigement_sound_notifications_enabled'))
+      return saved !== null ? JSON.parse(saved) === true : true
+    } catch {
+      return true
+    }
+  })
+  const [visualNotificationsEnabled, setVisualNotificationsEnabled] = useState(() => {
+    try {
+      const saved = localStorage.getItem(getStorageKey('tigement_visual_notifications_enabled'))
+      return saved !== null ? JSON.parse(saved) === true : true
+    } catch {
+      return true
+    }
   })
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default')
   const [touchDragCurrent, setTouchDragCurrent] = useState<number | null>(null)
@@ -697,7 +709,8 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
   // Global sound notifications for task endings
   useEffect(() => {
     // Skip global notifications if Timer is open (Timer handles its own)
-    if (!soundNotificationsEnabled || showTimer) return
+    if (showTimer) return
+    if (!soundNotificationsEnabled && !visualNotificationsEnabled) return
     
     // Find all day tables and check for tasks ending now
     const dayTables = tables.filter(t => t.type === 'day')
@@ -721,7 +734,7 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
           setLastNotifiedTaskId(task.id)
           
           // Show browser notification (works in background)
-          if ('Notification' in window && Notification.permission === 'granted') {
+          if (soundNotificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
             const notification = new Notification('Task Completed', {
               body: task.title,
               icon: '/favicon.svg',
@@ -734,18 +747,20 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
             setTimeout(() => notification.close(), 10000)
           }
           
-          // Play sound (bonus when tab is active)
-          playNotificationSound()
-          
-          // Flash favicon
-          flashFavicon(5)
+          if (soundNotificationsEnabled) {
+            playNotificationSound()
+          }
+
+          if (visualNotificationsEnabled) {
+            flashFavicon(5)
+          }
           
           // Reset after 5 seconds to allow re-notification if page was just loaded
           setTimeout(() => setLastNotifiedTaskId(null), 5000)
         }
       })
     }
-  }, [tables, currentTime, soundNotificationsEnabled, lastNotifiedTaskId, showTimer])
+  }, [tables, currentTime, soundNotificationsEnabled, visualNotificationsEnabled, lastNotifiedTaskId, showTimer])
 
   const playNotificationSound = async () => {
     try {
@@ -1392,6 +1407,19 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
       localStorage.setItem(getStorageKey('tigement_show_timer'), String(showTimer))
     } catch (_) {}
   }, [showTimer])
+
+  // Persist timer notification toggles (sound key is also read when the timer panel is closed)
+  useEffect(() => {
+    try {
+      localStorage.setItem(getStorageKey('tigement_sound_notifications_enabled'), JSON.stringify(soundNotificationsEnabled))
+    } catch (_) {}
+  }, [soundNotificationsEnabled])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(getStorageKey('tigement_visual_notifications_enabled'), JSON.stringify(visualNotificationsEnabled))
+    } catch (_) {}
+  }, [visualNotificationsEnabled])
 
   // Apply showTimerOnStartup when user changes the setting (skip first run to avoid overwriting persisted value)
   const isFirstTimerSettingEffect = useRef(true)
@@ -5239,6 +5267,10 @@ export function Workspace({ onShowPremium, onShowOnboarding, onStartTutorial, on
           tables={tables}
           position={timerPosition}
           onPositionChange={setTimerPosition}
+          soundEnabled={soundNotificationsEnabled}
+          visualEnabled={visualNotificationsEnabled}
+          onSoundEnabledChange={setSoundNotificationsEnabled}
+          onVisualEnabledChange={setVisualNotificationsEnabled}
         />
       )}
 
